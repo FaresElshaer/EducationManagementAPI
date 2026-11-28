@@ -1,0 +1,6 @@
+@ApiTutorials_HostAddress = http://localhost:5056
+
+GET {{ApiTutorials_HostAddress}}/api/Users/GetUsers
+Accept: application/json
+
+###

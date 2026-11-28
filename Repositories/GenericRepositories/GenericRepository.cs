@@ -1,0 +1,42 @@
+using ApiTutorials.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace ApiTutorials.Repositories.GenericRepositories
+{
+    public class GenericRepository<T>(ApplicationDbContext context) : IGenericRepository<T> where T : class
+    {
+        protected readonly ApplicationDbContext _context = context;
+
+        public async Task CreateEntityAsync(T entity, CancellationToken cancellationToken = default)
+        {
+            await _context.Set<T>().AddAsync(entity, cancellationToken);
+            //await _context.SaveChangesAsync(cancellationToken);
+        }
+
+        public async Task DeleteEntityAsync(T entity, CancellationToken cancellationToken = default)
+        {
+            _context.Set<T>().Remove(entity);
+            //await _context.SaveChangesAsync(cancellationToken);
+        }
+
+        public async Task<List<T>> GetAllEntitiesAsync(CancellationToken cancellationToken = default)
+        {
+            return [.. await _context.Set<T>().ToListAsync(cancellationToken)];
+        }
+
+        public async Task<T> GetEntityByIdAsync(int entityId, CancellationToken cancellationToken = default)
+        {
+            return await _context.Set<T>().FindAsync(entityId, cancellationToken)!;
+        }
+
+        public async Task UpdateEntityAsync(int entityId, T entity, CancellationToken cancellationToken = default)
+        {
+            var existingEntity = await _context.Set<T>().FindAsync(entityId, cancellationToken);
+            if (existingEntity != null)
+            {
+                _context.Entry(existingEntity).CurrentValues.SetValues(entity);
+                //await _context.SaveChangesAsync(cancellationToken);
+            }
+        }
+    }
+}
