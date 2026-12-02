@@ -113,6 +113,23 @@ namespace ApiTutorials.Migrations
                     b.ToTable("Students");
                 });
 
+                {
+                    b.Property<int>("TeacherId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TeacherId"));
+
+                    b.Property<string>("TeacherName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("TeacherId");
+
+                    b.ToTable("Teachers");
+                });
+
             modelBuilder.Entity("ApiTutorials.Models.CourseRegistration", b =>
                 {
                     b.HasOne("ApiTutorials.Models.Course", "Course")

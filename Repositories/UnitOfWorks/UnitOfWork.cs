@@ -3,6 +3,7 @@ using ApiTutorials.Repositories.AuthRepositories;
 using ApiTutorials.Repositories.CourseRegistrationRespositories;
 using ApiTutorials.Repositories.CourseRespositories;
 using ApiTutorials.Repositories.StudentRepositories;
+using ApiTutorials.Repositories.TeacherRepositories;
 
 namespace ApiTutorials.Repositories.UnitOfWork
 {
@@ -13,18 +14,22 @@ namespace ApiTutorials.Repositories.UnitOfWork
         public ICourseRepository Courses { get; private set; }
         public ICourseRegistrationRepository CoursesRegistration { get; private set; }
         public IAuthRepository AuthRepository { get; private set; }
+        public ITeacherRepository Teachers { get; private set; }
 
         public UnitOfWork(ApplicationDbContext context,
             IStudentRepository studentRepository,
             ICourseRepository courseRepository,
             ICourseRegistrationRepository courseRegistrationRepository,
-            IAuthRepository authRepository)
+            IAuthRepository authRepository,
+            ITeacherRepository teacherRepository
+            )
         {
             _context = context;
             Students = studentRepository;
             Courses = courseRepository;
             CoursesRegistration = courseRegistrationRepository;
             AuthRepository = authRepository;
+            Teachers = teacherRepository;
         }
 
         public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

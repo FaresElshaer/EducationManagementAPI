@@ -1,11 +1,13 @@
-﻿using ApiTutorials.Models;
+﻿
+using ApiTutorials.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace ApiTutorials.Data
 {
     public class ApplicationDbContext : DbContext
     {
-        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+        public ApplicationDbContext(
+            DbContextOptions<ApplicationDbContext> options)
             : base(options)
         {
         }
@@ -14,6 +16,7 @@ namespace ApiTutorials.Data
         public DbSet<Student> Students { get; set; }
         public DbSet<CourseRegistration> CourseRegistrations { get; set; }
         public DbSet<ApplicationUser> ApplicationUsers { get; set; }
+        public DbSet<Teacher> Teachers { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -51,6 +54,15 @@ namespace ApiTutorials.Data
                 entity.HasOne(cr => cr.Course)
                     .WithMany(c => c.CourseRegistrations)
                     .HasForeignKey(cr => cr.CourseId);
+            });
+
+            modelBuilder.Entity<Teacher>(entity =>
+            {
+                entity.HasKey(t => t.TeacherId);
+
+                entity.Property(t => t.TeacherName)
+                    .IsRequired()
+                    .HasMaxLength(50);
             });
         }
     }
