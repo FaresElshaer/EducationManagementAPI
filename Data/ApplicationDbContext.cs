@@ -25,35 +25,30 @@ namespace ApiTutorials.Data
             modelBuilder.Entity<ApplicationUser>(entity =>
             {
                 entity.HasKey(u => u.UserId);
-                entity.Property(u => u.UserName).IsRequired().HasMaxLength(100);
-                entity.Property(u => u.Password).IsRequired().HasMaxLength(100);
-                entity.Property(u => u.Email).IsRequired().HasMaxLength(100);
-                entity.Property(u => u.Role).IsRequired();
+
+                entity.Property(u => u.UserName)
+                    .IsRequired()
+                    .HasMaxLength(100);
+
+                entity.Property(u => u.Password)
+                    .IsRequired()
+                    .HasMaxLength(100);
+
+                entity.Property(u => u.Email)
+                    .IsRequired()
+                    .HasMaxLength(100);
+
+                entity.Property(u => u.Role)
+                    .IsRequired();
             });
 
             modelBuilder.Entity<Student>(entity =>
             {
-                entity.HasKey(u => u.StudentId);
-                entity.Property(u => u.StudentName).IsRequired().HasMaxLength(100);
-            });
+                entity.HasKey(s => s.StudentId);
 
-            modelBuilder.Entity<Course>(entity =>
-            {
-                entity.HasKey(c => c.CourseId);
-                entity.Property(c => c.CourseName).IsRequired().HasMaxLength(100);
-            });
-
-            modelBuilder.Entity<CourseRegistration>(entity =>
-            {
-                entity.HasKey(cr => new { cr.StudentId, cr.CourseId });
-
-                entity.HasOne(cr => cr.Student)
-                    .WithMany(s => s.CourseRegistrations)
-                    .HasForeignKey(cr => cr.StudentId);
-
-                entity.HasOne(cr => cr.Course)
-                    .WithMany(c => c.CourseRegistrations)
-                    .HasForeignKey(cr => cr.CourseId);
+                entity.Property(s => s.StudentName)
+                    .IsRequired()
+                    .HasMaxLength(100);
             });
 
             modelBuilder.Entity<Teacher>(entity =>
@@ -63,6 +58,40 @@ namespace ApiTutorials.Data
                 entity.Property(t => t.TeacherName)
                     .IsRequired()
                     .HasMaxLength(50);
+            });
+
+            modelBuilder.Entity<Course>(entity =>
+            {
+                entity.HasKey(c => c.CourseId);
+
+                entity.Property(c => c.CourseName)
+                    .IsRequired()
+                    .HasMaxLength(100);
+
+                entity.HasOne(c => c.Teacher)
+                    .WithMany(t => t.Courses)
+                    .HasForeignKey(c => c.TeacherId)
+                    .IsRequired(false)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<CourseRegistration>(entity =>
+            {
+                entity.HasKey(cr => cr.CourseRegistrationId);
+
+                entity.HasOne(cr => cr.Student)
+                    .WithMany(s => s.CourseRegistrations)
+                    .HasForeignKey(cr => cr.StudentId);
+
+                entity.HasOne(cr => cr.Course)
+                    .WithMany(c => c.CourseRegistrations)
+                    .HasForeignKey(cr => cr.CourseId);
+
+                entity.HasIndex(cr => new
+                {
+                    cr.StudentId,
+                    cr.CourseId
+                }).IsUnique();
             });
         }
     }

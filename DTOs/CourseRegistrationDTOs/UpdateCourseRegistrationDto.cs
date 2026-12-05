@@ -9,5 +9,6 @@ namespace ApiTutorials.DTOs.CourseRegistrationDTOs
 
         [FutureDate(ErrorMessage = "The registration date must be in the future.")]
         public DateTime RegistrationDate { get; set; }
+        public string? TeacherName { get; set; }
     }
 }

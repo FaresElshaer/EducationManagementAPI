@@ -1,3 +1,4 @@
+
 using ApiTutorials.Data;
 using ApiTutorials.DTOs.CourseRegistrationDTOs;
 using ApiTutorials.Models;
@@ -6,53 +7,127 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ApiTutorials.Repositories.CourseRegistrationRespositories
 {
-    public class CourseRegistrationRepository(ApplicationDbContext context) : GenericRepository<CourseRegistration>(context), ICourseRegistrationRepository
+    public class CourseRegistrationRepository(ApplicationDbContext context)
+        : GenericRepository<CourseRegistration>(context),
+          ICourseRegistrationRepository
     {
-        public async Task<CourseRegistration> GetByStudentIdAndCourseIdAsync(int studentId, int courseId, CancellationToken cancellationToken = default)
+        public async Task<CourseRegistration?> GetByStudentIdAndCourseIdAsync(
+            int studentId,
+            int courseId,
+            CancellationToken cancellationToken = default)
         {
-            return await _context.CourseRegistrations.FirstOrDefaultAsync(cr => cr.StudentId == studentId && cr.CourseId == courseId, cancellationToken)!;
+            return await _context.CourseRegistrations
+                .FirstOrDefaultAsync(
+                    cr => cr.StudentId == studentId &&
+                          cr.CourseId == courseId,
+                    cancellationToken);
         }
 
-        public async Task<List<string?>> GetCourseByStudentNameAsync(string studentName, CancellationToken cancellationToken = default)
+        public async Task<List<string?>> GetCourseByStudentNameAsync(
+            string studentName,
+            CancellationToken cancellationToken = default)
         {
-            var existingStudent = await _context.Students.FirstOrDefaultAsync(u => u.StudentName == studentName);
-            if (existingStudent == null) return null!;
+            var student = await _context.Students
+                .FirstOrDefaultAsync(
+                    s => s.StudentName == studentName,
+                    cancellationToken);
 
-            var courseIds = await _context.CourseRegistrations
-                .Where(cr => cr.StudentId == existingStudent.StudentId)
-                .Select(cr => cr.CourseId)
-                .ToListAsync(cancellationToken);
+            if (student == null)
+                return [];
 
-            return await _context.Courses
-                .Where(c => courseIds.Contains(c.CourseId))
-                .Select(c => c.CourseName)
+            return await _context.CourseRegistrations
+                .Where(cr => cr.StudentId == student.StudentId)
+                .Select(cr => cr.Course != null
+                    ? cr.Course.CourseName
+                    : null)
                 .ToListAsync(cancellationToken);
         }
 
-        public async Task<List<CourseRegistrationDetailsDto>> GetCourseRegistrationsAsync(CancellationToken cancellationToken = default)
+        public async Task<List<CourseRegistrationDetailsDto>>
+            GetCourseRegistrationsAsync(
+                CancellationToken cancellationToken = default)
         {
-            return await _context.CourseRegistrations.Select(cr => new CourseRegistrationDetailsDto
-            {
-                CourseRegistrationId = cr.CourseRegistrationId,
-                CourseName = _context.Courses.FirstOrDefault(c => c.CourseId == cr.CourseId)!.CourseName,
-                StudentName = _context.Students.FirstOrDefault(u => u.StudentId == cr.StudentId)!.StudentName
-            }).ToListAsync(cancellationToken);
+            return await _context.CourseRegistrations
+                .Select(cr => new CourseRegistrationDetailsDto
+                {
+                    CourseRegistrationId = cr.CourseRegistrationId,
+
+                    CourseName = cr.Course != null
+                        ? cr.Course.CourseName
+                        : null,
+
+                    StudentName = cr.Student != null
+                        ? cr.Student.StudentName
+                        : null,
+
+                    TeacherName = cr.Course != null &&
+                                  cr.Course.Teacher != null
+                        ? cr.Course.Teacher.TeacherName
+                        : null
+                })
+                .ToListAsync(cancellationToken);
         }
 
-        public async Task<List<string?>> GetStudentsByCourseNameAsync(string courseName, CancellationToken cancellationToken = default)
+        public async Task<List<string?>> GetStudentsByCourseNameAsync(
+            string courseName,
+            CancellationToken cancellationToken = default)
         {
-            var existingCourse = await _context.Courses.FirstOrDefaultAsync(c => c.CourseName == courseName, cancellationToken);
-            if (existingCourse == null) return null!;
+            var course = await _context.Courses
+                .FirstOrDefaultAsync(
+                    c => c.CourseName == courseName,
+                    cancellationToken);
 
-            var StudentsIds = await _context.CourseRegistrations
-                .Where(cr => cr.CourseId == existingCourse.CourseId)
-                .Select(cr => cr.StudentId)
-                .ToListAsync(cancellationToken);
+            if (course == null)
+                return [];
 
-            return await _context.Students
-                .Where(u => StudentsIds.Contains(u.StudentId))
-                .Select(u => u.StudentName)
+            return await _context.CourseRegistrations
+                .Where(cr => cr.CourseId == course.CourseId)
+                .Select(cr => cr.Student != null
+                    ? cr.Student.StudentName
+                    : null)
                 .ToListAsync(cancellationToken);
+        }
+
+        public async Task<List<CourseRegistration>> GetAllAsync(
+            CancellationToken cancellationToken = default)
+        {
+            return await _context.CourseRegistrations
+                .Include(cr => cr.Student)
+                .Include(cr => cr.Course)
+                    .ThenInclude(c => c!.Teacher)
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<CourseRegistration?> GetByRegistrationIdAsync(
+            int id,
+            CancellationToken cancellationToken = default)
+        {
+            return await _context.CourseRegistrations
+                .Include(cr => cr.Student)
+                .Include(cr => cr.Course)
+                    .ThenInclude(c => c!.Teacher)
+                .FirstOrDefaultAsync(
+                    cr => cr.CourseRegistrationId == id,
+                    cancellationToken);
+        }
+
+        public async Task UpdateRegistrationAsync(
+            CourseRegistration registration,
+            CancellationToken cancellationToken = default)
+        {
+            var existingRegistration = await _context.CourseRegistrations
+                .FirstOrDefaultAsync(
+                    cr => cr.CourseRegistrationId ==
+                          registration.CourseRegistrationId,
+                    cancellationToken);
+
+            if (existingRegistration == null)
+                return;
+
+            existingRegistration.StudentId = registration.StudentId;
+            existingRegistration.CourseId = registration.CourseId;
+            existingRegistration.RegistrationDate =
+                registration.RegistrationDate;
         }
     }
 }

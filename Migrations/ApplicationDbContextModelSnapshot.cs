@@ -69,28 +69,39 @@ namespace ApiTutorials.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int?>("TeacherId")
+                        .HasColumnType("int");
+
                     b.HasKey("CourseId");
+
+                    b.HasIndex("TeacherId");
 
                     b.ToTable("Courses");
                 });
 
             modelBuilder.Entity("ApiTutorials.Models.CourseRegistration", b =>
                 {
-                    b.Property<int>("StudentId")
+                    b.Property<int>("CourseRegistrationId")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CourseRegistrationId"));
 
                     b.Property<int>("CourseId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CourseRegistrationId")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("RegistrationDate")
                         .HasColumnType("datetime2");
 
-                    b.HasKey("StudentId", "CourseId");
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("CourseRegistrationId");
 
                     b.HasIndex("CourseId");
+
+                    b.HasIndex("StudentId", "CourseId")
+                        .IsUnique();
 
                     b.ToTable("CourseRegistrations");
                 });
@@ -113,6 +124,7 @@ namespace ApiTutorials.Migrations
                     b.ToTable("Students");
                 });
 
+            modelBuilder.Entity("ApiTutorials.Models.Teacher", b =>
                 {
                     b.Property<int>("TeacherId")
                         .ValueGeneratedOnAdd()
@@ -128,6 +140,16 @@ namespace ApiTutorials.Migrations
                     b.HasKey("TeacherId");
 
                     b.ToTable("Teachers");
+                });
+
+            modelBuilder.Entity("ApiTutorials.Models.Course", b =>
+                {
+                    b.HasOne("ApiTutorials.Models.Teacher", "Teacher")
+                        .WithMany("Courses")
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Teacher");
                 });
 
             modelBuilder.Entity("ApiTutorials.Models.CourseRegistration", b =>
@@ -157,6 +179,11 @@ namespace ApiTutorials.Migrations
             modelBuilder.Entity("ApiTutorials.Models.Student", b =>
                 {
                     b.Navigation("CourseRegistrations");
+                });
+
+            modelBuilder.Entity("ApiTutorials.Models.Teacher", b =>
+                {
+                    b.Navigation("Courses");
                 });
 #pragma warning restore 612, 618
         }

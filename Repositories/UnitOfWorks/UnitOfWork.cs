@@ -1,4 +1,5 @@
-﻿using ApiTutorials.Data;
+﻿
+using ApiTutorials.Data;
 using ApiTutorials.Repositories.AuthRepositories;
 using ApiTutorials.Repositories.CourseRegistrationRespositories;
 using ApiTutorials.Repositories.CourseRespositories;
@@ -10,19 +11,20 @@ namespace ApiTutorials.Repositories.UnitOfWork
     public class UnitOfWork : IUnitOfWork
     {
         private readonly ApplicationDbContext _context;
-        public IStudentRepository Students { get; private set; }
-        public ICourseRepository Courses { get; private set; }
-        public ICourseRegistrationRepository CoursesRegistration { get; private set; }
-        public IAuthRepository AuthRepository { get; private set; }
-        public ITeacherRepository Teachers { get; private set; }
 
-        public UnitOfWork(ApplicationDbContext context,
+        public IStudentRepository Students { get; }
+        public ICourseRepository Courses { get; }
+        public ICourseRegistrationRepository CoursesRegistration { get; }
+        public IAuthRepository AuthRepository { get; }
+        public ITeacherRepository Teachers { get; }
+
+        public UnitOfWork(
+            ApplicationDbContext context,
             IStudentRepository studentRepository,
             ICourseRepository courseRepository,
             ICourseRegistrationRepository courseRegistrationRepository,
             IAuthRepository authRepository,
-            ITeacherRepository teacherRepository
-            )
+            ITeacherRepository teacherRepository)
         {
             _context = context;
             Students = studentRepository;
@@ -32,10 +34,12 @@ namespace ApiTutorials.Repositories.UnitOfWork
             Teachers = teacherRepository;
         }
 
-        public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        public async Task<int> SaveChangesAsync(
+            CancellationToken cancellationToken = default)
         {
             return await _context.SaveChangesAsync(cancellationToken);
         }
+
         public void Dispose()
         {
             _context.Dispose();

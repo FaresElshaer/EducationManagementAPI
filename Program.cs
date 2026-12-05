@@ -82,6 +82,7 @@ namespace ApiTutorials
 
             // Teacher
             builder.Services.AddScoped<ITeacherRepository, TeacherRepository>();
+            builder.Services.AddScoped<ITeacherServices, TeacherServices>();
 
             // Authentication
             builder.Services.AddScoped<IAuthRepository, AuthRepository>();
