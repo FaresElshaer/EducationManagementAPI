@@ -1,0 +1,188 @@
+﻿using EducationManagementAPI.Data;
+using EducationManagementAPI.Models;
+using EducationManagementAPI.Repositories.CourseRegistrationRespositories;
+using EducationManagementAPI.Repositories.CourseRespositories;
+using EducationManagementAPI.Repositories.GenericRepositories;
+using EducationManagementAPI.Repositories.StudentRepositories;
+using EducationManagementAPI.Repositories.TeacherRepositories;
+using EducationManagementAPI.Repositories.UnitOfWork;
+using EducationManagementAPI.Services.Implementation;
+using EducationManagementAPI.Services.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Serilog;
+using Serilog.Events;
+using System.Security.Claims;
+using System.Text;
+using System.Text.Json.Serialization;
+
+namespace EducationManagementAPI
+{
+    public partial class Program
+    {
+        public static void Main(string[] args)
+        {
+            Log.Logger = new LoggerConfiguration()
+                .Enrich.FromLogContext()
+                .Enrich.WithMachineName()
+                .Enrich.WithThreadId()
+                .Enrich.WithProperty("Application", "EducationManagementAPI")
+                .WriteTo.Console(
+                    outputTemplate:
+                    "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj} {Properties:j}{NewLine}{Exception}")
+                .MinimumLevel.Information()
+                .MinimumLevel.Override(
+                    "Microsoft.AspNetCore",
+                    LogEventLevel.Warning)
+                .MinimumLevel.Override(
+                    "Microsoft.EntityFrameworkCore",
+                    LogEventLevel.Warning)
+                .CreateLogger();
+
+            var builder = WebApplication.CreateBuilder(args);
+
+            builder.Services.AddDataProtection();
+
+            builder.Host.UseSerilog();
+
+            // Controllers
+            builder.Services
+                .AddControllers()
+                .AddJsonOptions(options =>
+                {
+                    options.JsonSerializerOptions.Converters.Add(
+                        new JsonStringEnumConverter());
+                });
+
+            // Database
+            builder.Services.AddDbContext<ApplicationDbContext>(options =>
+                options.UseSqlServer(
+                    builder.Configuration.GetConnectionString("DefaultConnection")));
+            // Identity
+            builder.Services
+                .AddIdentityCore<ApplicationUser>(options =>
+                {
+                    options.User.RequireUniqueEmail = true;
+
+                    options.Password.RequiredLength = 8;
+                    options.Password.RequireDigit = true;
+                    options.Password.RequireUppercase = true;
+                    options.Password.RequireLowercase = true;
+                    options.Password.RequireNonAlphanumeric = false;
+                })
+                .AddRoles<ApplicationRole>()
+                .AddEntityFrameworkStores<ApplicationDbContext>()
+                .AddDefaultTokenProviders();
+            // JWT Authentication
+            var jwtSettings = builder.Configuration.GetSection("Jwt");
+
+            var jwtKey = jwtSettings["Key"]
+                ?? throw new InvalidOperationException("JWT Key is missing.");
+
+            builder.Services
+                .AddAuthentication(options =>
+                {
+                    options.DefaultAuthenticateScheme =
+                        JwtBearerDefaults.AuthenticationScheme;
+
+                    options.DefaultChallengeScheme =
+                        JwtBearerDefaults.AuthenticationScheme;
+                })
+                .AddJwtBearer(options =>
+                {
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidIssuer = jwtSettings["Issuer"],
+
+                        ValidateAudience = true,
+                        ValidAudience = jwtSettings["Audience"],
+
+                        ValidateLifetime = true,
+
+                        ValidateIssuerSigningKey = true,
+                        IssuerSigningKey = new SymmetricSecurityKey(
+                            Encoding.UTF8.GetBytes(jwtKey)),
+
+                        NameClaimType = ClaimTypes.Name,
+                        RoleClaimType = ClaimTypes.Role,
+
+                        ClockSkew = TimeSpan.Zero
+                    };
+                });
+
+            builder.Services.AddAuthorization();
+            // Swagger
+            builder.Services.AddEndpointsApiExplorer();
+            builder.Services.AddSwaggerGen();
+
+            // Student
+            builder.Services.AddScoped<IStudentRepository, StudentRepository>();
+            builder.Services.AddScoped<IStudentServices, StudentServices>();
+
+            // Course
+            builder.Services.AddScoped<ICourseRepository, CourseRepository>();
+            builder.Services.AddScoped<ICourseServices, CourseServices>();
+
+            // Course Registration
+            builder.Services.AddScoped<
+                ICourseRegistrationRepository,
+                CourseRegistrationRepository>();
+
+            builder.Services.AddScoped<
+                ICourseRegistrationServices,
+                CourseRegistrationServices>();
+
+            // Teacher
+            builder.Services.AddScoped<ITeacherRepository, TeacherRepository>();
+            builder.Services.AddScoped<ITeacherServices, TeacherServices>();
+
+            // Authentication
+            builder.Services.AddScoped<IAuthServices, AuthServices>();
+
+            // Generic Repositories
+            builder.Services.AddScoped<
+                IGenericRepository<Student>,
+                GenericRepository<Student>>();
+
+            builder.Services.AddScoped<
+                IGenericRepository<Course>,
+                GenericRepository<Course>>();
+
+            builder.Services.AddScoped<
+                IGenericRepository<CourseRegistration>,
+                GenericRepository<CourseRegistration>>();
+
+            builder.Services.AddScoped<
+                IGenericRepository<Teacher>,
+                GenericRepository<Teacher>>();
+
+            // Unit Of Work
+            builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+       
+
+            var app = builder.Build();
+
+            app.UseSerilogRequestLogging();
+
+            if (app.Environment.IsDevelopment())
+            {
+                app.UseSwagger();
+                app.UseSwaggerUI();
+            }
+
+            app.UseHttpsRedirection();
+
+            app.UseAuthentication();
+
+            app.UseAuthorization();
+
+            app.MapControllers();
+
+            app.Run();
+        }
+    }
+}
