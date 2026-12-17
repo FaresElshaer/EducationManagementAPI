@@ -1,0 +1,6 @@
+@EducationManagementAPIs_HostAddress = http://localhost:5056
+
+GET {{EducationManagementAPIs_HostAddress}}/api/Users/GetUsers
+Accept: application/json
+
+###
